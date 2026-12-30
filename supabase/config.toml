@@ -1,0 +1,28 @@
+project_id = "skerrylight"
+
+[api]
+enabled = true
+schemas = ["public"]
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://127.0.0.1:5173"]
+enable_signup = true
+# Friends only type a nickname.
+enable_anonymous_sign_ins = true
+
+[auth.rate_limit]
+# New anonymous players per hour from one address.
+anonymous_users = 60
+
+[realtime]
+enabled = true
+
+# Publishable keys are not JWTs, so the gateway can't check them. Each function
+# verifies the player's token itself before doing anything.
+[functions.lobby]
+verify_jwt = false
+
+[functions.play]
+verify_jwt = false

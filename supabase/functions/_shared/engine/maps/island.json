@@ -1,0 +1,52 @@
+{
+  "$schema": "./map.schema.json",
+  "id": "island",
+  "name": "The Island",
+  "players": {
+    "min": 3,
+    "max": 4
+  },
+  "deck": "standard",
+  "bank": 19,
+  "terrain": {
+    "forest": 4,
+    "hills": 3,
+    "meadow": 4,
+    "fields": 4,
+    "mountains": 3,
+    "desert": 1
+  },
+  "tokens": [ 2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12 ],
+  "tiles": [
+    [0, -2],
+    [1, -2],
+    [2, -2],
+    [-1, -1],
+    [0, -1],
+    [1, -1],
+    [2, -1],
+    [-2, 0],
+    [-1, 0],
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [-2, 1],
+    [-1, 1],
+    [0, 1],
+    [1, 1],
+    [-2, 2],
+    [-1, 2],
+    [0, 2]
+  ],
+  "harbours": [
+    { "q": 1, "r": -2, "side": 5, "trade": "general" },
+    { "q": 2, "r": -2, "side": 0, "trade": "grain" },
+    { "q": 2, "r": 0, "side": 0, "trade": "ore" },
+    { "q": 1, "r": 1, "side": 1, "trade": "general" },
+    { "q": 0, "r": 2, "side": 2, "trade": "wool" },
+    { "q": -2, "r": 2, "side": 2, "trade": "general" },
+    { "q": -2, "r": 1, "side": 3, "trade": "brick" },
+    { "q": -2, "r": 0, "side": 4, "trade": "lumber" },
+    { "q": 0, "r": -2, "side": 4, "trade": "general" }
+  ]
+}
