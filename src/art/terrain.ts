@@ -1,7 +1,7 @@
 /**
  * Bakes the island as one continuous landscape: a heightmap per terrain, then
- * hill-shading, cast shadows and ambient occlusion with a single light from
- * the upper left. Runs in workers, one rectangular piece of the board at a time.
+ * soft hill-shading, faint shadows and ambient occlusion with a single light
+ * from the upper left. RELIEF keeps it closer to a painted map than a model. Runs in workers, one rectangular piece of the board at a time.
  */
 import type { Terrain } from '@engine';
 import { Noise, smooth } from './noise.ts';
@@ -18,6 +18,10 @@ export interface Region { x: number; y: number; w: number; h: number; ppu: numbe
 
 const APOTHEM = Math.sqrt(3) / 2;
 const S3 = Math.sqrt(3);
+/** 1 is a full 3D model, 0 a flat drawing. Low, so the pieces stand out from the land. */
+const RELIEF = 0.3;
+/** How far each terrain is drawn towards its one main colour. */
+const CALM = 0.5;
 /** Direction towards the light: upper left, fairly low, as at dusk. */
 export const LIGHT = { x: -0.56, y: -0.6, z: 0.57 };
 
@@ -30,9 +34,11 @@ const C = {
   rockDark: hex('#3d4249'), rock: hex('#7d7f80'), rockWarm: hex('#9c9186'), snow: hex('#eef2f4'), scree: hex('#5b5f4c'),
   veinA: hex('#ffb65c'), veinB: hex('#66c9c1'),
   sandDeep: hex('#94683e'), sand: hex('#c1935c'), sandLight: hex('#e2bd84'),
-  shore: hex('#a38d68'), shoreWet: hex('#4c4a40'), shoreRock: hex('#5b5b57'),
-  track: hex('#7d6a4e'), trackDark: hex('#4a3d2d'),
+  shore: hex('#e4cd9a'), shoreWet: hex('#b99f70'), shoreRock: hex('#b5a585'),
+  track: hex('#e0c893'), trackDark: hex('#7a6038'),
 };
+/** The colour each kind of land reads as from across the table. */
+const BASE: Record<Terrain, RGB> = { forest: hex('#4f7f3c'), hills: hex('#c9713f'), meadow: hex('#93b84c'), fields: hex('#e3b445'), mountains: hex('#9aa1a8'), desert: hex('#dcc08a') };
 const STRATA = ['#6f3220', '#8f4327', '#b45a34', '#cf7a48', '#a04c2c', '#c2683c', '#dc9560'].map(hex);
 
 /** Distance to the hexagon's centre line measured across its flat sides. */
@@ -61,8 +67,8 @@ export class Locator {
   beach = 0;
   find(x: number, y: number): void {
     const n = this.n;
-    const wx = x + 0.03 * n.at(x * 3.1, y * 3.1) + 0.008 * n.at(x * 13, y * 13);
-    const wy = y + 0.03 * n.at(x * 3.1 + 40, y * 3.1) + 0.008 * n.at(x * 13 + 40, y * 13);
+    const wx = x + 0.012 * n.at(x * 3.1, y * 3.1) + 0.004 * n.at(x * 13, y * 13);
+    const wy = y + 0.012 * n.at(x * 3.1 + 40, y * 3.1) + 0.004 * n.at(x * 13 + 40, y * 13);
     let q = wx / S3 - wy / 3, r = wy / 1.5;
     q = wx / S3 - wy / 3; r = (2 / 3) * wy;
     let rq = Math.round(q), rr = Math.round(r);
@@ -201,13 +207,13 @@ export function bakeTerrain(land: Land, region: Region): Baked {
         }
       }
       hgt = hgt * rise + 0.03;
+      mix(BASE[tile.terrain], CALM);
 
       // Worn track along the borders, where Roads will be laid.
       if (d > 0) {
-        const track = 1 - smooth(0.022, 0.085, d + 0.016 * N.at(px * 9, py * 9));
+        const track = 1 - smooth(0.045, 0.075, d + 0.006 * N.at(px * 9, py * 9));
         if (track > 0) {
-          const keep = track * 0.88;
-          mix(C.track, keep); mix(C.trackDark, keep * (0.35 + 0.35 * M.at(px * 14, py * 14)));
+          mix(C.track, track); mix(C.trackDark, (1 - smooth(0.006, 0.014, d)) * 0.55);
           hgt += track * (0.006 * M.at(px * 30, py * 30) - 0.004);
         }
       } else {
@@ -231,7 +237,7 @@ export function bakeTerrain(land: Land, region: Region): Baked {
   const wide = blur(height, W, H, Math.max(2, Math.round(0.07 * ppu)));
   const near = blur(height, W, H, Math.max(1, Math.round(0.018 * ppu)));
   const rgba = new Uint8ClampedArray(w * h * 4);
-  const slope = 0.5 * ppu * 1.15;
+  const slope = 0.5 * ppu * 1.15 * RELIEF;
   const steps = 14, stride = 0.024 * ppu;
   const lx = LIGHT.x / Math.hypot(LIGHT.x, LIGHT.y), ly = LIGHT.y / Math.hypot(LIGHT.x, LIGHT.y);
   const drop = (stride / ppu) * 0.62;
@@ -251,14 +257,14 @@ export function bakeTerrain(land: Land, region: Region): Baked {
         const over = height[qy * W + qx]! - (hh + drop * s);
         if (over > 0) { sun = Math.min(sun, 1 - Math.min(1, over * 26)); if (sun <= 0) break; }
       }
-      const cavity = (hh - wide[at]!) * 3.4 + (hh - near[at]!) * 7;
+      const cavity = ((hh - wide[at]!) * 3.4 + (hh - near[at]!) * 7) * RELIEF;
       const ao = Math.min(1.16, Math.max(0.5, 1 + cavity));
-      const key = lit * (0.2 + 0.8 * sun) * 1.2;
+      const key = (1 - RELIEF) * 0.92 + RELIEF * lit * (0.2 + 0.8 * sun) * 1.75;
       const sky = 0.3 * ao;
-      const spec = gloss[at]! * Math.pow(lit, 6) * sun * 120;
-      const r = color[at * 3]! * (key * 1.1 * (0.6 + 0.4 * ao) + sky * 0.86) + spec;
+      const spec = gloss[at]! * Math.pow(lit, 6) * sun * 120 * RELIEF;
+      const r = color[at * 3]! * (key * 1.04 * (0.6 + 0.4 * ao) + sky * 0.86) + spec;
       const g = color[at * 3 + 1]! * (key * 0.99 * (0.6 + 0.4 * ao) + sky * 0.98) + spec * 0.86;
-      const b = color[at * 3 + 2]! * (key * 0.82 * (0.6 + 0.4 * ao) + sky * 1.2) + spec * 0.62;
+      const b = color[at * 3 + 2]! * (key * 0.93 * (0.6 + 0.4 * ao) + sky * 1.2) + spec * 0.62;
       rgba[o] = curve(r); rgba[o + 1] = curve(g); rgba[o + 2] = curve(b); rgba[o + 3] = a * 255;
     }
   }

@@ -4,29 +4,15 @@ import type { Resource, TideKind } from '@engine';
 export interface Glyph { d: string; cut?: string }
 const o = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
 const box = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
-/** Leaf or kernel shape from (x,y) towards an angle. */
-const leaf = (x: number, y: number, len: number, wide: number, deg: number) => {
-  const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-  const p = (u: number, v: number) => `${(x + u * c - v * s).toFixed(2)} ${(y + u * s + v * c).toFixed(2)}`;
-  return `M${p(0, 0)}Q${p(len / 2, wide)} ${p(len, 0)}Q${p(len / 2, -wide)} ${p(0, 0)}Z`;
-};
 
-export const RESOURCE_GLYPH: Record<Resource, Glyph> = {
-  lumber: { d: o(7, 16.4, 4.6) + o(17, 16.4, 4.6) + o(12, 7.6, 4.6), cut: [[7, 16.4], [17, 16.4], [12, 7.6]].map(([x, y]) => `M${x! - 2.7} ${y}a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0ZM${x! - 1.5} ${y}a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1 -3 0Z`).join('') },
-  brick: { d: box(3, 5, 8.2, 4.2) + box(12.4, 5, 8.6, 4.2) + box(3, 10.2, 4, 4.2) + box(8.2, 10.2, 8, 4.2) + box(17.4, 10.2, 3.6, 4.2) + box(3, 15.4, 8.2, 4.2) + box(12.4, 15.4, 8.6, 4.2) },
-  wool: { d: o(8, 11, 4) + o(12, 8.8, 4) + o(15.4, 11.6, 4) + o(11.6, 13.4, 4) + o(8, 13.6, 3) + box(7.4, 15, 1.9, 5.4) + box(14, 15, 1.9, 5.4) + 'M17 8.4q4.4 -1.4 5 1.6q-.2 3.6 -3.4 3.8Z', cut: o(20, 10.4, 0.75) },
-  grain: { d: 'M11.3 22V7h1.4v15Z' + leaf(12, 7.5, 6.4, 2.6, -90) + [9.5, 13, 16.5].map((y) => leaf(12, y + 1.4, 7.6, 2.9, -42) + leaf(12, y + 1.4, 7.6, 2.9, -138)).join('') },
-  ore: { d: 'M3.2 16.4L6.4 8.2L12.4 3.6L18.6 7L21 14.6L16.6 20.4H7.4Z', cut: 'M12.4 3.6L11.2 10.4L6.4 8.2L10.6 11.6L7.4 20.4L12.2 12.2L21 14.6L12.8 10.8Z' },
-};
 export const TIDE_GLYPH: Record<TideKind, Glyph> = {
-  watch: { d: 'M8 21L9.4 10.4H14.6L16 21ZM7.6 9.4V6.2H16.4V9.4ZM12 .8q2.6 2.2 1.6 4.4h-3.2q-1 -1.8 1.6 -4.4Z', cut: 'M11 21v-4.4q1 -1.6 2 0V21Z' },
-  spring: { d: 'M2 19.6Q4.6 7 13 5.2q7.2 -.6 7.6 5.4q-.4 3.8 -4 3.6q-2.6 -.6 -2 -3q-4.6 2.4 -1.2 6.4q2.8 2.6 8.6 2Z' },
-  salvage: { d: 'M3 13.4H21L18.4 20H6.4ZM11 12.4V3.4L18.4 11.4H12.4V12.4ZM9.8 5.6V11.4H5.2Z' },
-  toll: { d: o(12, 12, 9), cut: o(12, 12, 6.9).replace('Z', 'Z') },
-  cove: { d: 'M2.6 20.6Q2.6 4 12 3.4Q21.4 4 21.4 20.6H16.6Q17 11.4 12 11.2Q7 11.4 7.4 20.6ZM9 17.6h6l-1.2 3h-3.6Z' },
+  // A great helm, a road to the horizon, a full basket, a crown and a star.
+  watch: { d: 'M12 1.6Q19.6 1.6 19.6 10V16L14.2 22.2H9.8L4.4 16V10Q4.4 1.6 12 1.6Z', cut: 'M6.8 9.6H17.2V12.2H13.1V20H10.9V12.2H6.8Z' },
+  spring: { d: 'M9.6 2.4H14.4L22 21.6H2Z', cut: box(11.3, 4.4, 1.4, 3) + box(11.1, 9.6, 1.8, 4) + box(10.8, 16, 2.4, 5) },
+  salvage: { d: 'M2.4 11.4H21.6L18.8 21.6H5.200Z' + o(7.6, 7.2, 3.4) + o(16.4, 7.2, 3.4) + o(12, 5.200, 3.6), cut: box(5.200, 14, 13.6, 1.4) + box(6, 17.6, 12, 1.4) },
+  toll: { d: 'M2.4 6.6L7.8 11.2L12 3.4L16.2 11.2L21.6 6.6L19.4 17H4.6ZM4.600 18.6h14.8v2.800H4.600Z' },
+  cove: { d: 'M12 1.8L15 8.700L22.4 9.4L16.8 14.300L18.400 21.600L12 17.800L5.600 21.600L7.200 14.300L1.600 9.4L9 8.700Z' },
 };
-// The toll coin: a ring with a chain link in the middle.
-TIDE_GLYPH.toll = { d: o(12, 12, 9.4), cut: 'M4.7 12a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0ZM5.9 12a6.1 6.1 0 1 1 12.2 0a6.1 6.1 0 1 1 -12.2 0Z' + leaf(7.4, 12, 9.2, 4.4, 0) };
 
 export const COLOURS = [
   { name: 'Ember', hex: '#c4432b', dark: '#6d1f14', light: '#ee8a68' },

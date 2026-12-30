@@ -1,7 +1,8 @@
-/** Board pieces drawn once at load. All share the light from the upper left. */
+/** Board pieces drawn once at load. Flat shapes with bold outlines, so they read at a glance. */
 import { pips } from '@engine';
 import type { Trade } from '@engine';
-import { COLOURS, EMBLEMS, RESOURCE_GLYPH, RESOURCE_TINT, paintGlyph } from './glyphs.ts';
+import { COLOURS, EMBLEMS, RESOURCE_TINT, paintGlyph } from './glyphs.ts';
+import { paintResource } from './resources.ts';
 import { stream } from './noise.ts';
 
 export const SERIF = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif';
@@ -30,58 +31,11 @@ function shadow(c: C2, blur: number, dx: number, dy: number, alpha: number, draw
   c.restore();
 }
 
-/** A house seen from above with a sliver of its lamplit front. (x,y) is the middle of the roof. */
-function house(c: C2, x: number, y: number, w: number, h: number, col: string, rnd: () => number, o: { wall?: number; windows?: number } = {}): void {
-  const wall = o.wall ?? 0.05;
-  const l = x - w / 2, r = x + w / 2, t = y - h / 2, b = y + h / 2;
-  shadow(c, 0.03, 0.045, 0.05, 0.75, () => { c.fillStyle = '#4a3a2c'; c.fillRect(l + 0.008, t + 0.02, w - 0.016, h + wall - 0.02); });
-  const g = c.createLinearGradient(0, b, 0, b + wall);
-  g.addColorStop(0, '#2c2119'); g.addColorStop(0.35, '#6d553e'); g.addColorStop(1, '#8a6e50');
-  c.fillStyle = g; c.fillRect(l + 0.008, b - 0.004, w - 0.016, wall);
-  const n = o.windows ?? 3;
-  for (let i = 0; i < n; i++) {
-    const wx = l + (w * (i + 0.5)) / n;
-    c.fillStyle = 'rgba(255,176,74,.35)'; c.fillRect(wx - 0.022, b + wall * 0.16, 0.044, wall * 0.74);
-    c.fillStyle = '#ffd98a'; c.fillRect(wx - 0.014, b + wall * 0.28, 0.028, wall * 0.5);
-    c.fillStyle = '#6b4320'; c.fillRect(wx - 0.0016, b + wall * 0.28, 0.0032, wall * 0.5);
-  }
-  // Two roof slopes meeting at a ridge.
-  const slope = (y0: number, y1: number, k: number) => {
-    const s = c.createLinearGradient(l, y0, r, y1);
-    s.addColorStop(0, tone(col, k + 0.16)); s.addColorStop(1, tone(col, k - 0.14));
-    c.fillStyle = s; c.fillRect(l - 0.012, y0, w + 0.024, y1 - y0);
-    const rows = Math.max(3, Math.round((y1 - y0) / 0.018));
-    for (let i = 0; i < rows; i++) {
-      const yy = y0 + ((i + 1) * (y1 - y0)) / rows;
-      c.fillStyle = 'rgba(0,0,0,.26)'; c.fillRect(l - 0.012, yy - 0.0035, w + 0.024, 0.0035);
-      for (let xx = l - 0.012 + rnd() * 0.02; xx < r; xx += 0.018 + rnd() * 0.012) {
-        c.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.13)';
-        c.fillRect(xx, yy - (y1 - y0) / rows, 0.013, (y1 - y0) / rows - 0.003);
-      }
-    }
-  };
-  slope(t, y, 0.12); slope(y, b, -0.2);
-  c.fillStyle = tone(col, 0.5); c.fillRect(l - 0.014, y - 0.006, w + 0.028, 0.009);
-  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(l - 0.012, b - 0.004, w + 0.024, 0.006);
-}
-function chimney(c: C2, x: number, y: number) {
-  shadow(c, 0.012, 0.03, 0.032, 0.7, () => { c.fillStyle = '#7d7468'; c.fillRect(x - 0.02, y - 0.02, 0.04, 0.04); });
-  c.fillStyle = '#a49a8b'; c.fillRect(x - 0.02, y - 0.02, 0.04, 0.007); c.fillRect(x - 0.02, y - 0.02, 0.007, 0.04);
-  c.fillStyle = '#1a1512'; c.fillRect(x - 0.01, y - 0.01, 0.02, 0.02);
-}
 function plaque(c: C2, x: number, y: number, r: number, colour: number) {
   const k = COLOURS[colour]!;
   shadow(c, 0.012, 0.01, 0.014, 0.8, () => { c.fillStyle = k.dark; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
   c.strokeStyle = '#f4dfae'; c.lineWidth = r * 0.14; c.beginPath(); c.arc(x, y, r * 0.93, 0, 7); c.stroke();
   paintGlyph(c, EMBLEMS[colour]!, x, y, r * 1.35, '#fff6de', k.dark);
-}
-/** Trodden ground with lamplight spilling onto it. */
-function yard(c: C2, r: number, rnd: () => number) {
-  const g = c.createRadialGradient(0, 0.05, r * 0.2, 0, 0.03, r);
-  g.addColorStop(0, 'rgba(120,96,66,.95)'); g.addColorStop(0.7, 'rgba(92,74,52,.85)'); g.addColorStop(1, 'rgba(70,56,40,0)');
-  c.fillStyle = g; c.beginPath();
-  for (let i = 0; i <= 24; i++) { const a = i * 0.2618, k = r * (0.92 + 0.08 * rnd()); c.lineTo(Math.cos(a) * k, Math.sin(a) * k * 0.95 + 0.02); }
-  c.fill();
 }
 const lantern = (c: C2, x: number, y: number, r: number) => {
   const g = c.createRadialGradient(x, y, 0, x, y, r * 4);
@@ -92,113 +46,71 @@ const lantern = (c: C2, x: number, y: number, r: number) => {
 
 export const SIZE = { settlement: 0.66, city: 0.9, road: 1, robber: 0.8, token: 0.6, harbour: 2, glow: 1, ring: 0.6, bar: 1 } as const;
 
+/** Pieces are flat and boldly outlined: a pale halo, a dark line, then the player's colour. They must stand out from any land. */
+function piece(c: C2, outline: () => void, k: (typeof COLOURS)[number], fill: () => void): void {
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  shadow(c, 0.035, 0.015, 0.03, 0.55, () => { c.strokeStyle = '#fff8e6'; c.lineWidth = 0.085; outline(); c.stroke(); });
+  c.strokeStyle = tone(k.dark, -0.45); c.lineWidth = 0.048; outline(); c.stroke();
+  fill();
+}
+type Pt = [number, number];
+const shape = (c: C2, fill: string, ...p: Pt[]) => { c.fillStyle = fill; poly(c, ...p); c.fill(); };
+const line = (c: C2, col: string, w: number, ...p: Pt[]) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke(); };
+
 export function settlementSprite(colour: number, px: number) {
   return sheet(SIZE.settlement, SIZE.settlement, px, (c) => {
-    const rnd = stream(colour + 5), col = COLOURS[colour]!.hex;
-    yard(c, 0.27, rnd);
-    house(c, 0.075, -0.06, 0.16, 0.13, tone2(col), rnd, { wall: 0.045, windows: 2 });
-    house(c, -0.03, 0.03, 0.27, 0.17, col, rnd, { wall: 0.06, windows: 4 });
-    chimney(c, -0.12, -0.02);
-    plaque(c, 0.0, 0.03, 0.058, colour);
-    lantern(c, 0.155, 0.135, 0.012);
+    const k = COLOURS[colour]!, ink = tone(k.dark, -0.45);
+    const front: Pt[] = [[-0.225, 0.19], [-0.225, -0.03], [-0.095, -0.2], [0.035, -0.03], [0.035, 0.19]];
+    piece(c, () => poly(c, [-0.225, 0.19], [-0.225, -0.03], [-0.095, -0.2], [0.125, -0.2], [0.24, -0.03], [0.24, 0.19]), k, () => {
+      shape(c, tone(k.hex, -0.28), [0.035, -0.03], [0.24, -0.03], [0.24, 0.19], [0.035, 0.19]);
+      shape(c, k.light, [-0.095, -0.2], [0.125, -0.2], [0.24, -0.03], [0.035, -0.03]);
+      shape(c, k.hex, ...front);
+      line(c, ink, 0.014, [-0.095, -0.2], [0.035, -0.03], [0.24, -0.03]); line(c, ink, 0.014, [0.035, -0.03], [0.035, 0.19]);
+      c.fillStyle = '#ffe3a0'; for (const x of [0.075, 0.155]) c.fillRect(x, 0.045, 0.048, 0.065);
+    });
+    plaque(c, -0.095, 0.055, 0.078, colour);
   });
 }
-const tone2 = (hex: string) => { const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(tone(hex, -0.14))!; return `#${[1, 2, 3].map((i) => Number(m[i]).toString(16).padStart(2, '0')).join('')}`; };
 
 export function citySprite(colour: number, px: number) {
   return sheet(SIZE.city, SIZE.city, px, (c) => {
-    const rnd = stream(colour + 77), k = COLOURS[colour]!, col = k.hex;
-    yard(c, 0.4, rnd);
-    // Curtain wall with corner drums.
-    const N = 8, R = 0.31, pt = (i: number): [number, number] => [Math.cos((i + 0.5) * Math.PI / 4) * R, Math.sin((i + 0.5) * Math.PI / 4) * R * 0.94 + 0.02];
-    shadow(c, 0.03, 0.05, 0.055, 0.8, () => { c.strokeStyle = '#6f685d'; c.lineWidth = 0.05; poly(c, ...Array.from({ length: N }, (_, i) => pt(i))); c.stroke(); });
-    c.strokeStyle = '#b3a996'; c.lineWidth = 0.034; poly(c, ...Array.from({ length: N }, (_, i) => pt(i))); c.stroke();
-    c.strokeStyle = '#5a5349'; c.lineWidth = 0.034; c.setLineDash([0.006, 0.026]); c.stroke(); c.setLineDash([]);
-    c.fillStyle = '#5f5542'; poly(c, ...Array.from({ length: N }, (_, i) => { const p = pt(i); return [p[0] * 0.92, (p[1] - 0.02) * 0.92 + 0.02] as [number, number]; })); c.fill();
-    house(c, -0.15, -0.12, 0.16, 0.12, col, rnd, { wall: 0.045, windows: 2 });
-    house(c, 0.16, -0.1, 0.15, 0.12, tone2(col), rnd, { wall: 0.045, windows: 2 });
-    house(c, -0.155, 0.09, 0.17, 0.13, tone2(col), rnd, { wall: 0.05, windows: 3 });
-    house(c, 0.165, 0.1, 0.15, 0.13, col, rnd, { wall: 0.05, windows: 2 });
-    for (let i = 0; i < N; i++) {
-      const [x, y] = pt(i);
-      shadow(c, 0.02, 0.028, 0.03, 0.8, () => { c.fillStyle = '#8f8676'; c.beginPath(); c.arc(x, y, 0.04, 0, 7); c.fill(); });
-      const g = c.createRadialGradient(x - 0.015, y - 0.018, 0, x, y, 0.042);
-      g.addColorStop(0, k.light); g.addColorStop(0.6, col); g.addColorStop(1, k.dark);
-      c.fillStyle = g; c.beginPath(); c.arc(x, y, 0.033, 0, 7); c.fill();
-    }
-    // Keep: a tall drum with a conical roof, so it throws the longest shadow.
-    shadow(c, 0.035, 0.11, 0.12, 0.8, () => { c.fillStyle = '#7b7264'; c.beginPath(); c.arc(0, 0.03, 0.125, 0, 7); c.fill(); });
-    const w = c.createLinearGradient(-0.12, 0, 0.12, 0.05);
-    w.addColorStop(0, '#c9bea8'); w.addColorStop(1, '#6b6255');
-    c.fillStyle = w; c.beginPath(); c.arc(0, 0.035, 0.125, 0, 7); c.fill();
-    for (const a of [0.7, 1.25, 1.85, 2.4]) { c.fillStyle = '#ffd58a'; c.save(); c.translate(Math.cos(a) * 0.112, 0.035 + Math.sin(a) * 0.112); c.rotate(a); c.fillRect(-0.007, -0.011, 0.014, 0.022); c.restore(); }
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * 6.283, b = a + 0.53, m = a + 0.26;
-      const lit = -Math.cos(m) * 0.56 - Math.sin(m) * 0.6;
-      c.fillStyle = tone(col, lit * 0.42); poly(c, [0, 0], [Math.cos(a) * 0.112, Math.sin(a) * 0.112], [Math.cos(b) * 0.112, Math.sin(b) * 0.112]); c.fill();
-    }
-    plaque(c, 0, 0, 0.068, colour);
-    lantern(c, -0.045, 0.31, 0.013); lantern(c, 0.045, 0.31, 0.013);
+    const k = COLOURS[colour]!, ink = tone(k.dark, -0.45);
+    piece(c, () => poly(c, [-0.33, 0.26], [-0.33, -0.15], [-0.19, -0.35], [-0.05, -0.15], [-0.05, -0.07], [0.06, -0.19], [0.24, -0.19], [0.345, -0.03], [0.345, 0.26]), k, () => {
+      shape(c, tone(k.hex, -0.28), [-0.05, -0.03], [0.345, -0.03], [0.345, 0.26], [-0.05, 0.26]);
+      shape(c, k.light, [-0.05, -0.07], [0.06, -0.19], [0.24, -0.19], [0.345, -0.03], [-0.05, -0.03]);
+      shape(c, k.hex, [-0.33, 0.26], [-0.33, -0.15], [-0.05, -0.15], [-0.05, 0.26]);
+      shape(c, k.light, [-0.33, -0.15], [-0.19, -0.35], [-0.05, -0.15]);
+      line(c, ink, 0.015, [-0.33, -0.15], [-0.05, -0.15], [-0.05, 0.26]); line(c, ink, 0.015, [-0.05, -0.03], [0.345, -0.03]);
+      c.fillStyle = '#ffe3a0'; for (const x of [0.005, 0.105, 0.205]) c.fillRect(x + 0.01, 0.05, 0.055, 0.075);
+      c.fillRect(-0.215, -0.115, 0.05, 0.07);
+      c.fillStyle = ink; c.beginPath(); c.moveTo(0.1, 0.26); c.lineTo(0.1, 0.19); c.arc(0.147, 0.19, 0.047, Math.PI, 0); c.lineTo(0.194, 0.26); c.fill();
+    });
+    plaque(c, -0.19, 0.085, 0.092, colour);
   });
 }
 
-/** `angle` in radians. Drawn per direction so the light never rotates with the piece. */
+/** `angle` in radians. Drawn per direction so the emblem stays upright. */
 export function roadSprite(colour: number, angle: number, px: number) {
   return sheet(SIZE.road, SIZE.road, px, (c) => {
-    const k = COLOURS[colour]!, rnd = stream(colour * 13 + Math.round(angle * 10));
-    const L = 0.35, W = 0.062, ca = Math.cos(angle), sa = Math.sin(angle);
-    const at = (u: number, v: number): [number, number] => [u * ca - v * sa, u * sa + v * ca];
-    const bar = (u0: number, u1: number, v0: number, v1: number) => poly(c, at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1));
-    shadow(c, 0.028, 0.026, 0.032, 0.85, () => { c.fillStyle = k.dark; bar(-L, L, -W - 0.014, W + 0.014); c.fill(); });
-    const n = 15;
-    for (let i = 0; i < n; i++) {
-      const u0 = -L + (i * 2 * L) / n, u1 = u0 + (2 * L) / n - 0.006, j = (rnd() - 0.5) * 0.012;
-      c.fillStyle = tone(k.hex, (rnd() - 0.5) * 0.28 + 0.02); bar(u0, u1, -W + j, W + j); c.fill();
-      c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 0.003; c.beginPath(); c.moveTo(...at((u0 + u1) / 2, -W * 0.8)); c.lineTo(...at((u0 + u1) / 2 + 0.004, W * 0.8)); c.stroke();
-    }
-    // Side rails: the one facing the light is bright.
-    for (const side of [-1, 1]) {
-      const [nx, ny] = [-sa * side, ca * side];
-      const lit = -nx * 0.56 - ny * 0.6;
-      c.strokeStyle = tone(k.hex, lit > 0 ? 0.5 : -0.42); c.lineWidth = 0.017; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(...at(-L, W * side)); c.lineTo(...at(L, W * side)); c.stroke();
-    }
-    for (const u of [-L + 0.035, L - 0.035]) {
-      const [x, y] = at(u, 0);
-      shadow(c, 0.01, 0.014, 0.016, 0.7, () => { c.fillStyle = k.dark; c.beginPath(); c.arc(x, y, 0.024, 0, 7); c.fill(); });
-      lantern(c, x, y, 0.01);
-    }
-    plaque(c, 0, 0, 0.054, colour);
+    const k = COLOURS[colour]!, L = 0.31, ca = Math.cos(angle), sa = Math.sin(angle), nx = -sa, ny = ca;
+    const bar = (w: number, col: string, off = 0, cut = 0) => line(c, col, w, [-(L - cut) * ca + nx * off, -(L - cut) * sa + ny * off], [(L - cut) * ca + nx * off, (L - cut) * sa + ny * off]);
+    c.lineCap = 'round';
+    shadow(c, 0.03, 0.012, 0.024, 0.5, () => bar(0.178, '#fff8e6'));
+    bar(0.146, tone(k.dark, -0.45)); bar(0.108, k.hex);
+    bar(0.024, k.light, ny > 0 || nx > 0 ? -0.03 : 0.03, 0.02);
+    plaque(c, 0, 0, 0.062, colour);
   });
 }
 
 export function tokenSprite(n: number, px: number) {
   return sheet(SIZE.token, SIZE.token, px, (c) => {
-    const rnd = stream(n * 101 + 3), R = 0.225, hot = n === 6 || n === 8;
-    const rim = () => { c.beginPath(); for (let i = 0; i <= 48; i++) { const a = i * 0.1309; const k = R * (1 + 0.018 * Math.sin(a * 5 + n) + 0.012 * Math.sin(a * 11 + n * 2)); c.lineTo(Math.cos(a) * k, Math.sin(a) * k); } c.closePath(); };
-    shadow(c, 0.035, 0.03, 0.04, 0.85, () => { c.fillStyle = '#4b3824'; rim(); c.fill(); });
-    const g = c.createLinearGradient(-R, -R, R, R);
-    g.addColorStop(0, '#efe0c0'); g.addColorStop(0.5, '#cdb68e'); g.addColorStop(1, '#8d7450');
-    c.save(); c.scale(0.94, 0.94); c.fillStyle = g; rim(); c.fill(); c.clip();
-    for (let i = 0; i < 15; i++) {
-      c.strokeStyle = `rgba(88,62,34,${0.1 + rnd() * 0.16})`; c.lineWidth = 0.002 + rnd() * 0.004;
-      c.beginPath(); c.ellipse(-0.05 + rnd() * 0.01, 0.03, 0.02 + i * 0.021, 0.016 + i * 0.019, 0.5, 0, 7); c.stroke();
-    }
-    for (let i = 0; i < 5; i++) { const a = rnd() * 6.28; c.strokeStyle = 'rgba(60,40,20,.3)'; c.lineWidth = 0.003; c.beginPath(); c.moveTo(Math.cos(a) * R, Math.sin(a) * R); c.lineTo(Math.cos(a + 0.1) * R * 0.72, Math.sin(a + 0.1) * R * 0.72); c.stroke(); }
-    c.restore();
-    c.strokeStyle = 'rgba(255,246,220,.55)'; c.lineWidth = 0.008; c.beginPath(); c.arc(0, 0, R * 0.9, 2.6, 5.2); c.stroke();
-    c.strokeStyle = 'rgba(50,32,16,.5)'; c.beginPath(); c.arc(0, 0, R * 0.9, -0.5, 2.1); c.stroke();
-    // Carving: a light lower lip under a dark cut.
-    const ink = hot ? '#a02c12' : '#33261a';
-    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    c.save(); c.scale(0.01, 0.01); c.font = `700 ${n > 9 ? 21 : 23}px ${SERIF}`;
-    c.fillStyle = 'rgba(255,248,226,.75)'; c.fillText(String(n), 0.8, 5.4); c.fillStyle = ink; c.fillText(String(n), 0, 4.6); c.restore();
+    const R = 0.225, hot = n === 6 || n === 8, ink = hot ? '#b3200f' : '#2b2118';
+    shadow(c, 0.02, 0.008, 0.016, 0.45, () => { c.fillStyle = '#7d6238'; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill(); });
+    c.fillStyle = '#f7ebcf'; c.beginPath(); c.arc(0, 0, R - 0.014, 0, 7); c.fill();
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = ink;
+    c.save(); c.scale(0.01, 0.01); c.font = `700 ${n > 9 ? 22 : 24.5}px ${SERIF}`; c.fillText(String(n), 0, 5); c.restore();
     const p = pips(n);
-    for (let i = 0; i < p; i++) {
-      const x = (i - (p - 1) / 2) * 0.041, y = 0.112;
-      c.fillStyle = 'rgba(255,248,226,.8)'; c.beginPath(); c.arc(x + 0.004, y + 0.005, 0.014, 0, 7); c.fill();
-      c.fillStyle = ink; c.beginPath(); c.arc(x, y, 0.0135, 0, 7); c.fill();
-    }
+    for (let i = 0; i < p; i++) { c.beginPath(); c.arc((i - (p - 1) / 2) * 0.041, 0.115, 0.0135, 0, 7); c.fill(); }
   });
 }
 
@@ -265,10 +177,10 @@ export function harbourSprite(trade: Trade, rate: number, dx: number, dy: number
     c.fillStyle = g; c.beginPath(); c.arc(sx, sy, 0.203, 0, 7); c.fill();
     c.strokeStyle = general ? '#5c6b72' : RESOURCE_TINT[trade as 'ore']; c.lineWidth = 0.024; c.beginPath(); c.arc(sx, sy, 0.195, 0, 7); c.stroke();
     if (!general) {
-      paintGlyph(c, RESOURCE_GLYPH[trade as 'ore'], sx, sy - 0.045, 0.2, '#3a2a1a', '#dccba6');
+      paintResource(c, trade as 'ore', sx, sy - 0.035, 0.24);
     }
     c.save(); c.translate(sx, sy); c.scale(0.01, 0.01); c.textAlign = 'center'; c.font = `700 ${general ? 16 : 10.6}px ${SERIF}`; c.fillStyle = '#33261a';
-    c.fillText(`${rate}:1`, 0, general ? 5.6 : 14.2); c.restore();
+    c.fillText(`${rate}:1`, 0, general ? 5.6 : 16.2); c.restore();
   });
 }
 
@@ -309,7 +221,7 @@ export const hexGlow = (px: number) => sheet(2.1, 2.1, px, (c) => {
 /** Laid over the tile the Robber blocks: cold, dark and hatched, so it reads without colour. */
 export const hexDim = (px: number) => sheet(2.1, 2.1, px, (c) => {
   hexPath(c, 0.95); c.save(); c.clip();
-  c.fillStyle = 'rgba(8,13,24,.6)'; c.fillRect(-1.05, -1.05, 2.1, 2.1);
+  c.fillStyle = 'rgba(8,13,24,.46)'; c.fillRect(-1.05, -1.05, 2.1, 2.1);
   c.strokeStyle = 'rgba(3,6,12,.42)'; c.lineWidth = 0.05;
   for (let i = -2.2; i < 2.2; i += 0.17) { c.beginPath(); c.moveTo(i, -1.05); c.lineTo(i + 1.2, 1.05); c.stroke(); }
   c.restore();

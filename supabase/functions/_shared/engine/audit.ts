@@ -19,13 +19,13 @@ export function auditState({ pub, priv, deck }: GameState): string[] {
   }
   for (const k of TIDE_KINDS) {
     const total = deck.filter((x) => x === k).length + pub.spent[k] + priv.reduce((n, p) => n + p.tides.filter((t) => t.kind === k).length, 0);
-    check(total === CONFIG.tide.decks[map.deck][k], `${k}: ${total} Tide cards exist`);
+    check(total === CONFIG.tide.decks[map.deck][k], `${k}: ${total} Mystery cards exist`);
   }
   check(pub.deckCount === deck.length, 'deckCount is wrong');
   priv.forEach((p, i) => {
     const q = pub.players[i]!;
     check(q.cards === handSize(p.hand), `seat ${i}: public card count is wrong`);
-    check(q.tides === p.tides.length, `seat ${i}: public Tide count is wrong`);
+    check(q.tides === p.tides.length, `seat ${i}: public Mystery count is wrong`);
     check(q.span === spanLength(pub, i), `seat ${i}: span is stale`);
     check(q.points === visiblePoints(pub, i), `seat ${i}: points are stale`);
     for (const piece of ['road', 'settlement', 'city'] as const) check(piecesLeft(pub, i, piece) >= 0, `seat ${i}: too many ${piece} pieces`);

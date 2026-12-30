@@ -28,7 +28,7 @@ const LESSONS: Lesson[] = [
   { title: 'Build a Road', text: 'The tile paid you, and we slipped you 1 Lumber and 1 Brick, the price of a Road. Press Road, then choose a lit edge.', done: (s) => roads(s) >= 3 },
   { title: 'Trade', text: 'Short of something? Press Trade to make an offer to the table, or swap 4 matching cards with the bank. Harbours give better rates. Buttons you can\'t use yet tell you why when you press them.' },
   { title: 'End your turn', text: 'When you are done, press End turn. If a 7 comes up, the Robber blocks a tile and big hands lose half their cards.', done: (s) => s.pub.turn >= 2 },
-  { title: 'You know the ropes', text: 'Grow Settlements into Cities, collect Tide cards and claim the titles. Finish this game against the bots, or leave through the menu and invite your friends.' },
+  { title: 'You know the ropes', text: 'Grow Settlements into Cities, collect Mystery cards and claim the titles. Finish this game against the bots, or leave through the menu and invite your friends.' },
 ];
 
 export function Coach({ s, onLayout }: { s: TableState; onLayout: () => void }) {

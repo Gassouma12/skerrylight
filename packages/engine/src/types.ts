@@ -65,6 +65,8 @@ export interface PublicState {
   current: number;
   phase: Phase;
   dice: [number, number] | null;
+  /** How often each total has been rolled, indexed by the total (0 to 12). Games begun before this was counted lack it. */
+  rolls?: number[];
   tidePlayed: boolean;
   offers: Offer[];
   nextOffer: number;

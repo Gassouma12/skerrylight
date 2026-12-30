@@ -2,18 +2,20 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import type { CSSProperties } from 'react';
 import { CONFIG, RESOURCES, botAction, coveCount, discardCount, emptyHand, handSize, resourceName, whyNotBuild, whyNotPlay } from '@engine';
 import type { Hand, Resource, TideKind } from '@engine';
-import { landUrl, tideUrl } from '../art/assets.ts';
-import { COLOURS, RESOURCE_GLYPH, RESOURCE_TINT, TIDE_GLYPH } from '../art/glyphs.ts';
+import { tideUrl } from '../art/assets.ts';
+import { COLOURS, RESOURCE_TINT, TIDE_GLYPH } from '../art/glyphs.ts';
 import { BoardView } from '../board/board.ts';
 import type { Session } from '../game/session.ts';
 import { Table } from '../game/table.ts';
 import type { TableState } from '../game/table.ts';
 import { TIDE_TEXT } from '../game/words.ts';
-import { Act, Dialog, Emblem, GlyphIcon, Picker, ResIcon, Sym } from './bits.tsx';
+import { Act, Dialog, Emblem, GlyphIcon, Picker, ResIcon, ResourcePic, Sym } from './bits.tsx';
 import { Rules } from './Rules.tsx';
 import { MuteButton, SoundControls } from './Settings.tsx';
 import { Offers, TradeDialog } from './Trade.tsx';
 import { Coach } from './Coach.tsx';
+import { DiceStats } from './DiceStats.tsx';
+import { load, save } from './prefs.ts';
 
 export const EMOTES: Record<string, string> = { hail: 'Ahoy!', nice: 'Well played', ouch: 'Ouch!', hurry: 'Your move', deal: 'Deal?', thanks: 'Thanks' };
 
@@ -79,7 +81,7 @@ function prompt(t: Table, s: TableState): { now: string; hint?: string; mine: bo
     case 'setup': return ph.need === 'settlement'
       ? { now: ph.step < pub.seats ? 'Place your first Settlement' : 'Place your second Settlement', hint: ph.step < pub.seats ? 'More dots under a number mean it comes up more often.' : 'This one pays a card from each tile it touches.', mine }
       : { now: 'Place a Road beside it', mine };
-    case 'preroll': return { now: 'Roll the dice', hint: 'You may play a Tide card first.', mine };
+    case 'preroll': return { now: 'Roll the dice', hint: 'You may play a Mystery card first.', mine };
     case 'robber': return s.victims ? { now: 'Choose who to take a card from', mine } : { now: 'Move the Robber', hint: 'Choose a tile to block.', mine };
     case 'freeRoads': return { now: ph.left > 1 ? `Lay ${ph.left} free Roads` : 'Lay a free Road', mine };
     default: return s.tool ? { now: place(s.tool), hint: 'Choose a lit spot, or press the button again to cancel.', mine } : { now: 'Trade, build or end your turn', mine };
@@ -93,6 +95,8 @@ function Hud({ table, coach }: { table: Table; coach: boolean }) {
   const [draft, setDraft] = useState<{ give: Hand; want: Hand } | undefined>();
   const [card, setCard] = useState<TideKind | null>(null);
   const [hideEnd, setHideEnd] = useState(false);
+  const [stats, setStats] = useState(() => load('dicestats', false));
+  const toggleStats = () => setStats((v) => { save('dicestats', !v); return !v; });
   const { pub, priv, meta } = s, me = table.seat, ph = pub.phase;
   const plan = table.planned();
   const top = useRef<HTMLElement>(null), aside = useRef<HTMLElement>(null), dock = useRef<HTMLElement>(null);
@@ -138,9 +142,11 @@ function Hud({ table, coach }: { table: Table; coach: boolean }) {
           {!meta.connected && <em>Reconnecting</em>}
         </div>
         <button type="button" className="icon" aria-label="Game log" onClick={() => setPanel(panel === 'log' ? null : 'log')}><Sym n="log" /></button>
+        <button type="button" className="icon" aria-label="Dice statistics" aria-expanded={stats} title="How often each number came up" onClick={toggleStats}><Sym n="stats" /></button>
         <button type="button" className="icon hide-small" aria-label="Rules" onClick={() => setPanel('rules')}><Sym n="book" /></button>
-        <MuteButton />
+        <span className="hide-small"><MuteButton /></span>
       </header>
+      {stats && <DiceStats rolls={pub.rolls} last={pub.dice && !s.dice?.rolling ? pub.dice[0] + pub.dice[1] : null} onClose={toggleStats} />}
 
       <aside className={`players n${pub.seats}`} ref={aside} aria-label="Players">
         {meta.seats.map((seat, i) => {
@@ -152,12 +158,12 @@ function Hud({ table, coach }: { table: Table; coach: boolean }) {
               <div className="who"><b>{seat.name}</b>
                 <span className="stats">
                   <span title="Resource cards"><Sym n="cards" />{q.cards}{q.cards > CONFIG.handLimit && <i className="risk" title={`Over ${CONFIG.handLimit} cards: a 7 costs half`}>!</i>}</span>
-                  <span title="Tide cards"><Sym n="tide" />{q.tides}</span>
-                  <span title="Night Watch played" className={pub.keeper === i ? 'held' : ''}><Sym n="watch" />{q.watch}</span>
+                  <span title="Mystery cards"><Sym n="tide" />{q.tides}</span>
+                  <span title="Knights played" className={pub.keeper === i ? 'held' : ''}><Sym n="watch" />{q.watch}</span>
                   <span title="Longest run of Roads" className={pub.spanHolder === i ? 'held' : ''}><Sym n="span" />{q.span}</span>
                 </span>
               </div>
-              <div className="points" title={hidden ? `${q.points} visible and ${hidden} from Hidden Coves` : `${q.points} points`}>{q.points + hidden * CONFIG.points.hiddenCove}<small>/{CONFIG.targetPoints}</small></div>
+              <div className="points" title={hidden ? `${q.points} visible and ${hidden} from Victory Point cards` : `${q.points} points`}>{q.points + hidden * CONFIG.points.hiddenCove}<small>/{CONFIG.targetPoints}</small></div>
               {seat.status !== 'here' && <span className={`tag ${seat.status}`}>{seat.status === 'bot' ? (seat.bot ? 'Bot' : 'Bot playing') : 'Away'}</span>}
               {on && <span className="turn-mark" aria-hidden="true" />}
               {s.emotes.filter((e) => e.seat === i).map((e) => <span key={e.id} className="bubble">{EMOTES[e.emote] ?? ''}</span>)}
@@ -170,14 +176,14 @@ function Hud({ table, coach }: { table: Table; coach: boolean }) {
         {priv && <div className="hand">
           {RESOURCES.map((r) => <LandCard key={r} r={r} n={plan.priv?.hand[r] ?? 0} />)}
           <div className="tidecards">
-            {priv.tides.length === 0 && <span className="none">No Tide cards</span>}
+            {priv.tides.length === 0 && <span className="none">No Mystery cards</span>}
             {(['watch', 'spring', 'salvage', 'toll', 'cove'] as const).map((k) => { const n = priv.tides.filter((t) => t.kind === k).length; return n > 0 && (
               <button key={k} type="button" className={`tidecard ${whyNotPlay(pub, priv, me, k) ? '' : 'ready'}`} style={{ backgroundImage: `url(${tideUrl(k)})` }} onClick={() => setCard(k)} aria-label={`${TIDE_TEXT[k].name}, ${n}`}>{n > 1 && <b>{n}</b>}<GlyphIcon g={TIDE_GLYPH[k]} /></button>); })}
           </div>
         </div>}
         <div className="actions">
           {build('road', 'Road')}{build('settlement', 'Settlement')}{build('city', 'City')}
-          <Act className="build" label="Tide card, costs 1 Ore, 1 Wool, 1 Grain" why={why('buyTide')} onClick={() => table.build({ t: 'buyTide' })}><span className="piece deck"><Sym n="tide" /></span><span className="build-name">Tide card</span><Cost h={CONFIG.costs.tide} hand={plan.priv?.hand} /></Act>
+          <Act className="build" label="Mystery card, costs 1 Ore, 1 Wool, 1 Grain" why={why('buyTide')} onClick={() => table.build({ t: 'buyTide' })}><span className="piece deck"><Sym n="tide" /></span><span className="build-name">Mystery</span><Cost h={CONFIG.costs.tide} hand={plan.priv?.hand} /></Act>
           <Act className="build trade" why={!priv ? 'Pass the device first.' : ph.k === 'window' ? "You can't trade in the building window." : ph.k !== 'main' ? (pub.current === me && ph.k === 'preroll' ? 'Roll the dice first.' : 'Trading opens after the roll.') : handSize(priv.hand) === 0 ? 'You have no cards to trade.' : null} onClick={() => { setDraft(undefined); setPanel('trade'); }}><span className="piece"><Sym n="trade" /></span><span className="build-name">Trade</span></Act>
           <div className="go" data-bank>
             {inWindow ? <>
@@ -245,7 +251,7 @@ function LandCard({ r, n }: { r: Resource; n: number }) {
   return (
     <div data-hand={r} className={`landcard ${n ? '' : 'empty'}`} style={{ '--tint': RESOURCE_TINT[r] } as CSSProperties} aria-label={`${n} ${resourceName(r)}`}>
       {n > 2 && <i className="under two" />}{n > 1 && <i className="under" />}
-      <div key={bump} className={`face ${bump ? 'bump' : ''}`} style={{ backgroundImage: `url(${landUrl(r)})` }}><span className="badge"><GlyphIcon g={RESOURCE_GLYPH[r]} /></span><b>{n}</b><small>{resourceName(r)}</small></div>
+      <div key={bump} className={`face ${bump ? 'bump' : ''}`} ><ResourcePic r={r} /><b>{n}</b><small>{resourceName(r)}</small></div>
     </div>
   );
 }
@@ -274,10 +280,9 @@ function Discard({ table, s }: { table: Table; s: TableState }) {
   const [v, setV] = useState<Hand>(emptyHand);
   const hand = s.priv!.hand, need = discardCount(handSize(hand)), left = need - handSize(v);
   return (
-    <Dialog title={`Discard ${need} cards`}>
+    <Dialog title={`Discard ${need} cards`} foot={<Act className="primary" why={left ? `Choose ${left} more.` : null} onClick={() => void table.act({ t: 'discard', cards: v })}>Discard</Act>}>
       <p>A 7 was rolled and you hold {handSize(hand)}, more than {CONFIG.handLimit}.</p>
       <Picker value={v} max={hand} total={need} onChange={setV} />
-      <Act className="primary" why={left ? `Choose ${left} more.` : null} onClick={() => void table.act({ t: 'discard', cards: v })}>Discard</Act>
     </Dialog>
   );
 }
@@ -316,7 +321,7 @@ function End({ table, s, onHide }: { table: Table; s: TableState; onHide: () => 
   return (
     <Dialog title={table.name(winner) === 'You' ? 'You light the skerry' : `${meta.seats[winner]!.name} lights the skerry`} onClose={onHide}>
       <div className="sparks" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</div>
-      <table className="scores"><thead><tr><th>Player</th><th title="Settlements and Cities">Built</th><th>Titles</th><th>Coves</th><th>Total</th></tr></thead><tbody>
+      <table className="scores"><thead><tr><th>Player</th><th title="Settlements and Cities">Built</th><th>Titles</th><th title="Victory Point cards">Cards</th><th>Total</th></tr></thead><tbody>
         {order.map((i) => { const titles = (Number(pub.spanHolder === i) + Number(pub.keeper === i)) * CONFIG.points.title; return <tr key={i} className={i === winner ? 'won' : ''}><td><Emblem colour={meta.seats[i]!.colour} size={24} />{meta.seats[i]!.name}</td><td>{pub.players[i]!.points - titles}</td><td>{titles}</td><td>{coves[i] ?? 0}</td><td><b>{score(i)}</b></td></tr>; })}
       </tbody></table>
       <div className="row"><button type="button" className="primary" onClick={() => void table.session.rematch().catch((e: Error) => table.say(e.message))}>Rematch</button><button type="button" className="plain" onClick={onHide}>Look at the board</button><button type="button" className="plain" onClick={() => void table.session.leave()}>Leave</button></div>

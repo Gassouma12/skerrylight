@@ -139,7 +139,7 @@ export function whyNotBuild(pub: PublicState, priv: PrivateState, seat: number, 
     const missing = RESOURCES.filter((r) => cost[r] > priv.hand[r]).map((r) => `${cost[r] - priv.hand[r]} ${NAMES[r]}`);
     return `You still need ${missing.join(' and ')}.`;
   }
-  if (t === 'buyTide') return pub.deckCount > 0 ? null : 'The Tide deck is empty.';
+  if (t === 'buyTide') return pub.deckCount > 0 ? null : 'The Mystery deck is empty.';
   if (piecesLeft(pub, seat, t) <= 0) {
     if (t === 'road') return 'All your Roads are on the board.';
     if (t === 'city') return 'All your Cities are on the board.';
@@ -152,11 +152,11 @@ export function whyNotBuild(pub: PublicState, priv: PrivateState, seat: number, 
 }
 
 export function whyNotPlay(pub: PublicState, priv: PrivateState, seat: number, kind: PrivateState['tides'][number]['kind']): string | null {
-  if (kind === 'cove') return 'Hidden Cove stays secret and counts by itself.';
+  if (kind === 'cove') return 'A Victory Point stays secret and counts by itself.';
   if (pub.phase.k === 'over') return 'The game is over.';
-  if (pub.current !== seat) return 'You can play Tide cards on your own turn.';
+  if (pub.current !== seat) return 'You can play Mystery cards on your own turn.';
   if (pub.phase.k !== 'preroll' && pub.phase.k !== 'main') return 'Finish the current step first.';
-  if (pub.tidePlayed) return 'You have already played a Tide card this turn.';
+  if (pub.tidePlayed) return 'You have already played a Mystery card this turn.';
   const mine = priv.tides.filter((c) => c.kind === kind);
   if (!mine.length) return 'You do not hold this card.';
   if (!mine.some((c) => c.turn < pub.turn)) return 'You bought this card this turn. Play it from your next turn on.';

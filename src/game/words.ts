@@ -1,12 +1,13 @@
 import { RESOURCES, resourceName } from '@engine';
 import type { GameEvent, Hand, TideKind } from '@engine';
 
+/** The kinds keep their original keys (watch, spring, salvage, toll, cove) in the rules and in saved games; players only see these names. */
 export const TIDE_TEXT: Record<TideKind, { name: string; does: string }> = {
-  watch: { name: 'Night Watch', does: 'Move the Robber and take a random card from a player there. Nobody discards.' },
-  spring: { name: 'Spring Tide', does: 'Lay 2 Roads for free.' },
-  salvage: { name: 'Salvage', does: 'Take any 2 resources from the bank.' },
-  toll: { name: 'Harbour Toll', does: 'Name a resource. Every opponent hands you all of it they hold.' },
-  cove: { name: 'Hidden Cove', does: 'Worth 1 point. Stays secret until the game ends.' },
+  watch: { name: 'Knight', does: 'Move the Robber and take a random card from a player there. Nobody discards.' },
+  spring: { name: 'Road Building', does: 'Lay 2 Roads for free.' },
+  salvage: { name: 'Year of Plenty', does: 'Take any 2 resources from the bank.' },
+  toll: { name: 'Monopoly', does: 'Name a resource. Every opponent hands you all of it they hold.' },
+  cove: { name: 'Victory Point', does: 'Worth 1 point. Stays secret until the game ends.' },
 };
 export const cards = (h: Hand): string => {
   const parts = RESOURCES.filter((r) => h[r]).map((r) => `${h[r]} ${resourceName(r)}`);
@@ -30,10 +31,10 @@ export function describe(ev: GameEvent, name: (seat: number) => string): string 
     case 'discard': return `${name(ev.p)} discarded ${cards(ev.cards)}.`;
     case 'robber': return `${name(ev.p)} moved the Robber.`;
     case 'steal': return `${name(ev.p)} took ${ev.res ? `1 ${resourceName(ev.res)}` : 'a card'} from ${name(ev.from)}.`;
-    case 'tideBought': return ev.kind ? `${name(ev.p)} drew ${TIDE_TEXT[ev.kind].name}.` : `${name(ev.p)} bought a Tide card.`;
+    case 'tideBought': return ev.kind ? `${name(ev.p)} drew ${TIDE_TEXT[ev.kind].name}.` : `${name(ev.p)} bought a Mystery card.`;
     case 'tidePlayed': return `${name(ev.p)} played ${TIDE_TEXT[ev.kind].name}.`;
-    case 'salvage': return `${name(ev.p)} salvaged ${cards(ev.take)}.`;
-    case 'toll': { const n = ev.taken.reduce((a, t) => a + t.n, 0); return `${name(ev.p)} collected ${n} ${resourceName(ev.res)} in tolls.`; }
+    case 'salvage': return `${name(ev.p)} took ${cards(ev.take)} from the bank.`;
+    case 'toll': { const n = ev.taken.reduce((a, t) => a + t.n, 0); return `${name(ev.p)} collected ${n} ${resourceName(ev.res)} from the others.`; }
     case 'bankTrade': return `${name(ev.p)} traded ${ev.n} ${resourceName(ev.give)} for 1 ${resourceName(ev.get)} with the bank.`;
     case 'offer': return `${name(ev.p)} offers ${cards(ev.give)} for ${cards(ev.want)}.`;
     case 'traded': return `${name(ev.p)} gave ${name(ev.q)} ${cards(ev.give)} for ${cards(ev.want)}.`;

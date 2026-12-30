@@ -7,7 +7,7 @@ type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 interface Item { x: number; y: number; r: number; draw: (c: Ctx, x: number, y: number, r: number, rnd: () => number) => void }
 
 const CLEAR = 0.3;
-const SHADOW = 'rgba(9,14,22,0.42)';
+const SHADOW = 'rgba(20,24,16,0.2)';
 
 const blob = (c: Ctx, x: number, y: number, r: number, n: number, rnd: () => number, rough: number, squash = 1) => {
   c.beginPath();
@@ -22,7 +22,7 @@ const blob = (c: Ctx, x: number, y: number, r: number, n: number, rnd: () => num
 };
 
 function pine(c: Ctx, x: number, y: number, r: number, rnd: () => number): void {
-  const hue = 92 + rnd() * 44, sat = 17 + rnd() * 15, base = 9 + rnd() * 7;
+  const hue = 92 + rnd() * 44, sat = 26 + rnd() * 12, base = 19 + rnd() * 6;
   const star = (cx: number, cy: number, rad: number, n: number, turn: number) => {
     c.beginPath();
     for (let i = 0; i < n * 2; i++) {
@@ -157,8 +157,8 @@ function itemsFor(t: BakeTile, clear: number): Item[] {
   const spot = () => { const a = rnd() * 6.283; return { x: Math.cos(a) * 0.55, y: Math.sin(a) * 0.55, d: 0.24 }; };
   switch (t.terrain) {
     case 'forest':
-      place(15, 0.1, 0.135, 0.68, 0.09, pine);
-      place(80, 0.05, 0.09, 0.56, 0.06, pine);
+      place(12, 0.1, 0.13, 0.8, 0.12, pine);
+      place(26, 0.06, 0.09, 0.8, 0.12, pine);
       place(5, 0.018, 0.03, 1, 0.1, boulder('90,6'));
       break;
     case 'meadow':
@@ -178,8 +178,8 @@ function itemsFor(t: BakeTile, clear: number): Item[] {
       place(7, 0.012, 0.028, 1.1, 0.1, boulder('18,34'));
       break;
     case 'mountains':
-      place(8, 0.035, 0.055, 0.8, 0.07, pine, undefined);
-      place(12, 0.014, 0.034, 1, 0.08, boulder('210,5'));
+      place(4, 0.04, 0.055, 0.8, 0.1, pine, undefined);
+      place(6, 0.014, 0.034, 1, 0.08, boulder('210,5'));
       break;
     default:
       place(6, 0.014, 0.032, 1.2, 0.12, boulder('30,24'));
@@ -201,7 +201,7 @@ export function drawScatter(c: Ctx, land: Land, region: Region): void {
     const rnd = stream(t.seed ^ 0xbeef);
     if (t.terrain === 'meadow') {
       // Wildflowers in drifts.
-      for (let k = 0; k < 7; k++) {
+      for (let k = 0; k < 3; k++) {
         const a = rnd() * 6.283, d = 0.3 + rnd() * 0.4, cx = t.x + Math.cos(a) * d, cy = t.y + Math.sin(a) * d;
         const col = ['#fff3cf', '#f4c44e', '#d98bb0', '#e9e4ff'][Math.floor(rnd() * 4)]!;
         for (let i = 0; i < 26; i++) {
@@ -242,7 +242,7 @@ export function drawScatter(c: Ctx, land: Land, region: Region): void {
   const loc = new Locator(land);
   const rnd = stream(land.seed ^ 0x7a11);
   const draw = boulder('200,7');
-  for (let i = 0; i < land.tiles.length * 130; i++) {
+  for (let i = 0; i < land.tiles.length * 35; i++) {
     const t = land.tiles[Math.floor(rnd() * land.tiles.length)]!;
     const a = rnd() * 6.283, d = 0.85 + rnd() * 0.36, x = t.x + Math.cos(a) * d, y = t.y + Math.sin(a) * d;
     const r = 0.012 + 0.03 * rnd() * rnd(), s = Math.floor(rnd() * 1e9);

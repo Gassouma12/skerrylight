@@ -1,5 +1,5 @@
-import { RESOURCES, TIDE_KINDS, YIELDS, TERRAINS, getMap, topologyOf } from '@engine';
-import type { Resource, Terrain, TideKind } from '@engine';
+import { TIDE_KINDS, getMap, topologyOf } from '@engine';
+import type { Terrain, TideKind } from '@engine';
 import { runBakes } from './bake-pool.ts';
 import type { BakeJob } from './bake.ts';
 import { tideArt } from './cards.ts';
@@ -10,33 +10,17 @@ export interface GroundPiece { image: ImageBitmap; x: number; y: number; ppu: nu
 export interface BoardArt { ground: GroundPiece[]; shore: ImageBitmap; coast: Region; bounds: Region }
 
 const PIECE = 512;
-const cardUrls: { land?: Record<Resource, string>; tide?: Record<TideKind, string> } = {};
-export const landUrl = (r: Resource): string => cardUrls.land?.[r] ?? '';
-export const tideUrl = (k: TideKind): string => cardUrls.tide?.[k] ?? '';
+let cardUrls: Record<TideKind, string> | null = null;
+export const tideUrl = (k: TideKind): string => cardUrls?.[k] ?? '';
 
 const toUrl = (cv: HTMLCanvasElement) => new Promise<string>((ok, no) => cv.toBlob((b) => (b ? ok(URL.createObjectURL(b)) : no(new Error('Could not encode card art'))), 'image/jpeg', 0.9));
 
 /** Pictures for cards. Made once per visit. */
 async function cards(): Promise<void> {
-  if (cardUrls.land) return;
-  const order = RESOURCES.map((r) => TERRAINS.find((t) => YIELDS[t] === r)!);
-  const jobs = order.map((terrain, i): Omit<BakeJob, 'id'> => ({
-    kind: 'ground',
-    land: { seed: 4242 + i, clear: 0, tiles: [{ x: 0, y: 0, terrain, seed: 90 + i * 131 }] },
-    region: { x: -0.5, y: -0.66, w: 1, h: 1.32, ppu: 220 },
-  }));
-  const images = await runBakes(jobs, () => {});
-  const land = {} as Record<Resource, string>, tide = {} as Record<TideKind, string>;
-  await Promise.all([
-    ...RESOURCES.map(async (r, i) => {
-      const cv = document.createElement('canvas');
-      cv.width = images[i]!.width; cv.height = images[i]!.height;
-      cv.getContext('2d')!.drawImage(images[i]!, 0, 0);
-      land[r] = await toUrl(cv);
-    }),
-    ...TIDE_KINDS.map(async (k) => { tide[k] = await toUrl(tideArt(k)); }),
-  ]);
-  cardUrls.land = land; cardUrls.tide = tide;
+  if (cardUrls) return;
+  const made = {} as Record<TideKind, string>;
+  await Promise.all(TIDE_KINDS.map(async (k) => { made[k] = await toUrl(tideArt(k)); }));
+  cardUrls = made;
 }
 
 /** Pixels per board unit that keep the island sharp on this screen without wasting memory. */

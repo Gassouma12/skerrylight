@@ -56,7 +56,7 @@ export function createGame({ seats, seed, rng, mapId }: NewGame): { state: GameS
         players: Array.from({ length: seats }, () => ({ cards: 0, tides: 0, watch: 0, points: 0, span: 0 })),
         turn: 0, current: first,
         phase: { k: 'setup', step: 0, need: 'settlement', corner: -1 },
-        dice: null, tidePlayed: false,
+        dice: null, rolls: Array<number>(CONFIG.dice.count * CONFIG.dice.sides + 1).fill(0), tidePlayed: false,
         offers: [], nextOffer: 1, offersMade: 0,
         spanHolder: null, keeper: null, coves: null,
       },

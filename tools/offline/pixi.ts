@@ -85,7 +85,7 @@ precision highp float;in vec2 v;uniform sampler2D t;uniform vec4 c;out vec4 o;vo
       const m = mul(parent, c), a = al * c.alpha;
       if (a <= 0) return;
       if (c instanceof Mesh) {
-        const s = c.shader; s.program ??= link(gl, s.gl.vertex, s.gl.fragment); gl.useProgram(s.program);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); const s = c.shader; s.program ??= link(gl, s.gl.vertex, s.gl.fragment); gl.useProgram(s.program);
         const u = (n: string) => gl.getUniformLocation(s.program, n);
         gl.uniformMatrix3fv(u('uProjectionMatrix'), false, proj); gl.uniformMatrix3fv(u('uWorldTransformMatrix'), false, [1, 0, 0, 0, 1, 0, 0, 0, 1]); gl.uniformMatrix3fv(u('uTransformMatrix'), false, m3(m));
         let unit = 0;

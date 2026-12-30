@@ -121,6 +121,7 @@ class Turn {
     const dice: [number, number] = [d(), d()];
     const sum = dice[0] + dice[1];
     this.pub.dice = dice;
+    if (this.pub.rolls) this.pub.rolls[sum]!++;
     this.emit({ e: 'roll', p: seat, dice });
     if (sum !== CONFIG.robberRoll) {
       this.produce(sum);

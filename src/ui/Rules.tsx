@@ -20,7 +20,7 @@ export function Rules() {
         <tr><th>Road</th><td>{price('road')}</td><td>No points, but it opens the way. You have {C.pieces.road}.</td></tr>
         <tr><th>Settlement</th><td>{price('settlement')}</td><td>{C.points.settlement} point. You have {C.pieces.settlement}.</td></tr>
         <tr><th>City</th><td>{price('city')}</td><td>{C.points.city} points. Replaces one of your Settlements. You have {C.pieces.city}.</td></tr>
-        <tr><th>Tide card</th><td>{price('tide')}</td><td>A surprise from the deck.</td></tr>
+        <tr><th>Mystery card</th><td>{price('tide')}</td><td>A surprise from the deck.</td></tr>
       </tbody></table>
       <h3>Setting up</h3>
       <p>Going round the table and then back again, everyone places a Settlement with one Road beside it, twice. Your second Settlement pays one card for each land tile it touches.</p>
@@ -31,11 +31,11 @@ export function Rules() {
       <p>On a {C.robberRoll}, anyone holding more than {C.handLimit} cards gives half back to the bank, rounded down. Then the roller moves the Robber to another tile and takes one random card from a player with a building there. While he stays, that tile pays nobody.</p>
       <h3>Trading</h3>
       <p>On your turn you can make an open offer. The others accept, decline or suggest something else, and you choose who to deal with. The bank swaps {C.trade.bank} cards of one kind for 1 of another. A building on a general harbour improves that to {C.trade.general}, and a harbour showing a resource gives {C.trade.matching} for that resource.</p>
-      <h3>Tide cards</h3>
+      <h3>Mystery cards</h3>
       <p>Play one per turn, even before rolling, but never on the turn you bought it.</p>
       <ul className="tides">{(Object.keys(TIDE_TEXT) as (keyof typeof TIDE_TEXT)[]).map((k) => <li key={k}><GlyphIcon g={TIDE_GLYPH[k]} /><div><b>{TIDE_TEXT[k].name}</b> <small>{C.tide.decks.standard[k]} cards, {C.tide.decks.large[k]} on the larger island</small><br />{TIDE_TEXT[k].does}</div></li>)}</ul>
       <h3>Titles</h3>
-      <p><b>Longest Span</b> goes to the longest unbroken run of at least {C.titles.spanMin} Roads, and <b>Keeper of the Watch</b> to whoever has played the most Night Watch cards, at least {C.titles.keeperMin}. Each is worth {C.points.title} points. Matching the holder is not enough; you have to beat them. If a rival's Settlement cuts the holder's run and others tie for longest, nobody holds the title.</p>
+      <p><b>Longest Span</b> goes to the longest unbroken run of at least {C.titles.spanMin} Roads, and <b>Keeper of the Watch</b> to whoever has played the most Knight cards, at least {C.titles.keeperMin}. Each is worth {C.points.title} points. Matching the holder is not enough; you have to beat them. If a rival's Settlement cuts the holder's run and others tie for longest, nobody holds the title.</p>
       <h3>Five or six players</h3>
       <p>You play on {allMaps().find((m) => m.players.max >= 5)?.name ?? 'the larger island'}. After each turn the others get {C.buildWindow.seconds} seconds to build or buy cards, without trading. Plans stay secret until time is up and are then carried out in seat order. If someone ahead of you takes your spot, you keep your cards.</p>
     </article>

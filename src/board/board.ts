@@ -64,7 +64,7 @@ export class BoardView {
     PX_ROBBER = Math.round(PX * 1.2);
     const app = new Application();
     const coarse = matchMedia('(pointer: coarse)').matches;
-    await app.init({ background: 0x07191f, antialias: true, autoDensity: true, preference: 'webgl', resolution: Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2), width: host.clientWidth || 800, height: host.clientHeight || 600 });
+    await app.init({ background: 0x1a5678, antialias: true, autoDensity: true, preference: 'webgl', resolution: Math.min(devicePixelRatio || 1, coarse ? 1.75 : 2), width: host.clientWidth || 800, height: host.clientHeight || 600 });
     return new BoardView(host, app, art, pub, colours);
   }
 
@@ -282,8 +282,8 @@ export class BoardView {
     this.clock += ms / 1000;
     this.motion.tick(ms);
     if (!this.motion.still) this.water.resources.sea.uniforms.uTime = this.clock;
-    for (const { s, phase, rate } of this.sparks) { const w = Math.sin(this.clock * rate + phase); s.alpha = this.motion.still ? 0.4 : Math.max(0, w * 6 - 5); s.rotation = this.clock * 0.2; }
-    for (const [id, b] of this.buildings) b.glow.alpha = this.motion.still ? 0.8 : 0.78 + 0.14 * Math.sin(this.clock * 3.1 + id) * Math.sin(this.clock * 1.7 + id * 2.3);
+    for (const { s, phase, rate } of this.sparks) { const w = Math.sin(this.clock * rate + phase); s.alpha = this.motion.still ? 0 : Math.max(0, w * 6 - 5) * 0.5; s.rotation = this.clock * 0.2; }
+    for (const [id, b] of this.buildings) b.glow.alpha = this.motion.still ? 0.2 : 0.2 + 0.05 * Math.sin(this.clock * 3.1 + id) * Math.sin(this.clock * 1.7 + id * 2.3);
     const beat = this.motion.still ? 1 : 0.86 + 0.14 * Math.sin(this.clock * 4);
     for (const m of this.marks) m.sprite.alpha = m.id === this.hovered ? 1 : beat * (this.hovered === null ? 1 : 0.7);
     // Trade sharpness for speed when a device can't keep up.

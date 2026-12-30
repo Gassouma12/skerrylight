@@ -293,8 +293,19 @@ test('counter-offers always have the active player on one side', () => {
   assert.equal(act(s, 0, { t: 'endTurn' }).state.pub.offers.length, 0, 'offers lapse with the turn');
 });
 
-// ------------------------------------------------------------------ tide cards
-test('Tide cards: bought face down, playable from the next turn, one per turn, also before rolling', () => {
+test('every roll is counted under its total, and older saved games without counts still play', () => {
+  const s = blank();
+  s.pub.phase = { k: 'preroll' };
+  const after = act(s, 0, { t: 'roll' }, dice(9)).state;
+  assert.equal(after.pub.rolls![9], 1);
+  assert.equal(after.pub.rolls!.reduce((a, b) => a + b), 1);
+  const old = blank();
+  old.pub.phase = { k: 'preroll' }; delete old.pub.rolls;
+  assert.equal(act(old, 0, { t: 'roll' }, dice(9)).state.pub.rolls, undefined);
+});
+
+// ------------------------------------------------------------------ mystery cards
+test('Mystery cards: bought face down, playable from the next turn, one per turn, also before rolling', () => {
   let s = blank();
   deal(s, 0, { ore: 1, wool: 1, grain: 1 });
   s.deck.splice(s.deck.lastIndexOf('watch'), 1); s.deck.push('watch');
@@ -315,7 +326,7 @@ test('Tide cards: bought face down, playable from the next turn, one per turn, a
   refuses(s, 0, { t: 'playWatch' }, 'tide');
 });
 
-test('Night Watch moves the Robber without any discards', () => {
+test('a Knight moves the Robber without any discards', () => {
   const s = blank();
   deal(s, 1, { ore: 12 });
   giveTide(s, 0, 'watch');
@@ -324,7 +335,7 @@ test('Night Watch moves the Robber without any discards', () => {
   assert.equal(out.pub.players[1]!.cards, 12);
 });
 
-test('Spring Tide places 2 free Roads, or fewer when none fit', () => {
+test('Road Building places 2 free Roads, or fewer when none fit', () => {
   const s = blank();
   put(s, 0, ring.corners[0]!); giveTide(s, 0, 'spring');
   let out = act(s, 0, { t: 'playSpring' }).state;
@@ -342,7 +353,7 @@ test('Spring Tide places 2 free Roads, or fewer when none fit', () => {
   refuses(one, 0, { t: 'playSpring' }, 'tide');
 });
 
-test('Salvage takes any 2 cards the bank has', () => {
+test('Year of Plenty takes any 2 cards the bank has', () => {
   const s = blank();
   giveTide(s, 0, 'salvage');
   deal(s, 1, { ore: 18 });
@@ -351,7 +362,7 @@ test('Salvage takes any 2 cards the bank has', () => {
   assert.deepEqual(act(s, 0, { t: 'playSalvage', take: hand({ ore: 1, wool: 1 }) }).state.priv[0]!.hand, hand({ ore: 1, wool: 1 }));
 });
 
-test('Harbour Toll collects every card of one resource from every opponent', () => {
+test('Monopoly collects every card of one resource from every opponent', () => {
   const s = blank(4);
   giveTide(s, 0, 'toll');
   deal(s, 0, { grain: 1 }); deal(s, 1, { grain: 3, ore: 1 }); deal(s, 3, { grain: 2 });
@@ -361,7 +372,7 @@ test('Harbour Toll collects every card of one resource from every opponent', () 
   sound(out);
 });
 
-test('Hidden Cove counts in secret and cannot be played', () => {
+test('a Victory Point counts in secret and cannot be played', () => {
   const s = blank();
   giveTide(s, 0, 'cove');
   assert.equal(s.pub.players[0]!.points, 0);
@@ -369,7 +380,7 @@ test('Hidden Cove counts in secret and cannot be played', () => {
   assert.match(whyNotPlay(s.pub, s.priv[0]!, 0, 'cove')!, /secret/);
 });
 
-test('an empty Tide deck sells nothing', () => {
+test('an empty Mystery deck sells nothing', () => {
   const s = blank();
   s.deck = []; s.pub.deckCount = 0;
   deal(s, 0, { ore: 1, wool: 1, grain: 1 });
@@ -461,7 +472,7 @@ test('your own building does not cut your span', () => {
   assert.equal(s.pub.players[0]!.span, 5);
 });
 
-test('Keeper of the Watch: 3 Night Watch, and a tie never moves it', () => {
+test('Keeper of the Watch: 3 Knights, and a tie never moves it', () => {
   let s = blank();
   const play = (seat: number) => {
     giveTide(s, seat, 'watch');
